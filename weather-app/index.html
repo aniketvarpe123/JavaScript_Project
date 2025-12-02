@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App - Easy Tutorials</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- .card: primary wrapper for the weather widget. Controls content width,
+         padding, background, and basic layout. -->
+    <div class="card">
+        <!-- .search: container for the search input and button. Use this to
+             align items and control search box spacing. -->
+        <div class="search">
+            <!-- Accessible search input. `aria-label` helps screen readers. -->
+            <input id="search-input" name="city" type="text" placeholder="Enter City Name" spellcheck="false" aria-label="City name">
+            <!-- Search trigger button. Replace 'Search' text with an icon if you prefer. -->
+            <button type="button" class="search-button" aria-label="Search">Search</button>
+                </div>
+                <!-- Message area: used to show errors, warnings, or helpful info -->
+                <div id="message" class="message" role="alert" aria-live="assertive"></div>
+
+            <!-- .weather: displays the current weather information for the searched city.
+          - .weather-icon: small icon representing current conditions
+          - .temp: main temperature display (include degree symbol)
+          - .city: location name
+          - .description: brief weather description -->
+      <div class="weather">
+       <img src="images/rain.png" alt="Weather Icon" class="weather-icon">
+       <h1 class="temp">22°C</h1>
+       <h2 class="city">New York</h2>
+       <h3 class="description">Light Rain</h3>
+         <div class="details">
+            <div class="details-row">
+                <img src="images/humidity.png" alt="Humidity Icon" class="details-icon">
+                <div class="details-info">
+                    <span class="details-label">Humidity</span>
+                    <span class="details-value">50%</span>
+                </div>
+            </div>
+            <div class="details-row">
+                <img src="images/wind.png" alt="Wind Icon" class="details-icon">
+                <div class="details-info">
+                    <span class="details-label">Wind Speed</span>
+                    <span class="details-value">15 km/h</span>
+                </div>
+            </div>
+         </div>
+
+            
+
+       </div>
+
+    </div>
+
+
+    <script>
+// API key for OpenWeatherMap
+const apiKey = '1bd4a3497e3256790af8d3efc0a61396'; 
+// Default API URL template (we'll replace the city dynamically when needed)
+const defaultCity = 'pune';
+async function checkWeather(city = defaultCity) {
+    // Build URL safely using template literals and encode the city
+    const apiUrl = `https://api.openweathermap.org/data/2.5/weather?units=metric&q=${encodeURIComponent(city)}`;
+    try {
+        const response = await fetch(`${apiUrl}&appid=${apiKey}`);
+        // Gracefully handle common non-OK statuses
+        if (response.status === 401) {
+            // Helpful error text from the server if available
+            try {
+                const errBody = await response.json();
+                showMessage(errBody.message || 'Unauthorized — invalid API key (401). Please verify your OpenWeatherMap API key.', 'error');
+            } catch (err) {
+                showMessage('Unauthorized — invalid API key (401). Please verify your OpenWeatherMap API key.', 'error');
+            }
+            return;
+        }
+        if (response.status === 404) {
+            // City not found
+            try {
+                const errBody = await response.json();
+                showMessage(errBody.message || 'City not found (404). Please check the city name and try again.', 'error');
+            } catch (err) {
+                showMessage('City not found (404). Please check the city name and try again.', 'error');
+            }
+            return;
+        }
+        if (!response.ok) throw new Error(`API error: ${response.status} ${response.statusText}`);
+        const data = await response.json();
+        console.log(data);
+        clearMessage();
+        // Update DOM (temp, city name, icon, etc.) from `data`
+        const tempEl = document.querySelector('.temp');
+        const cityEl = document.querySelector('.city');
+        const descEl = document.querySelector('.description');
+        const iconEl = document.querySelector('.weather-icon');
+        const humidityEl = document.querySelector('.details-row .details-value');
+        const windEl = document.querySelectorAll('.details-row .details-value')[1];
+        if (tempEl && data.main && typeof data.main.temp !== 'undefined') tempEl.textContent = Math.round(data.main.temp) + '°C';
+        if (cityEl && data.name) cityEl.textContent = data.name;
+        if (descEl && data.weather && data.weather[0] && data.weather[0].description) descEl.textContent = data.weather[0].description;
+        if (iconEl && data.weather && data.weather[0] && data.weather[0].icon) iconEl.src = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+        if (humidityEl && data.main && typeof data.main.humidity !== 'undefined') humidityEl.textContent = data.main.humidity + '%';
+        if (windEl && data.wind && typeof data.wind.speed !== 'undefined') windEl.textContent = (data.wind.speed * 3.6).toFixed(1) + ' km/h';
+    } catch (err) {
+        console.error('Failed to fetch weather:', err);
+        showMessage('Failed to fetch weather: ' + (err.message || 'unknown error'), 'error');
+    }
+}
+
+// Hook up search button & Enter key
+document.querySelector('.search-button').addEventListener('click', () => {
+    const input = document.getElementById('search-input');
+    if (input && input.value.trim()) checkWeather(input.value.trim());
+});
+document.getElementById('search-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.target.value.trim()) checkWeather(e.target.value.trim());
+    }
+});
+
+// Message helper
+const messageEl = document.getElementById('message');
+function showMessage(text, type = 'error') {
+    if (!messageEl) return;
+    messageEl.textContent = text;
+    messageEl.classList.add('visible');
+    messageEl.classList.remove('error', 'success');
+    messageEl.classList.add(type);
+}
+function clearMessage() { if (messageEl) { messageEl.classList.remove('visible','error','success'); messageEl.textContent = ''; } }
+
+// Call once on load to show default city's weather
+checkWeather();
+    </script>
+</body>
+
+
+
+
+</html>
